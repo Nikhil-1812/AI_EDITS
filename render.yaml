@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: ai-video-studio-api
+    runtime: python
+    rootDir: backend
+    plan: starter
+    buildCommand: apt-get update && apt-get install -y ffmpeg && pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    disk:
+      name: ai-video-studio-data
+      mountPath: /var/data
+      sizeGB: 10
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: APP_ENV
+        value: production
+      - key: STORAGE_DIR
+        value: /var/data
+      - key: CORS_ORIGINS
+        sync: false
