@@ -1,0 +1,30 @@
+# Secrets & environment files (NEVER commit these!)
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env.local
+
+# Python
+backend/.venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+
+# Local caches (kept off C:\)
+.cache/
+
+# User media, database & exports
+storage/
+!storage/.gitkeep
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+*.log

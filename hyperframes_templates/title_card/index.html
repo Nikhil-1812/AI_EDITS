@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>HyperFrames Title Card</title>
+  <style>
+    body { margin:0; background:#070709; color:#f5f5f7; font-family:'Segoe UI',sans-serif; overflow:hidden; }
+    .stage { width:100vw; height:100vh; display:flex; align-items:center; justify-content:center;
+             background:radial-gradient(circle at 30% 25%, rgba(0,212,255,.28), transparent 55%), #070709; }
+    h1 { font-size:7vw; letter-spacing:-.04em; animation:popIn .8s cubic-bezier(.22,1,.36,1) both; }
+    @keyframes popIn { from { opacity:0; transform:translateY(36px) scale(.94); } to { opacity:1; transform:translateY(0) scale(1); } }
+  </style>
+</head>
+<body><div class="stage"><h1>{{TITLE}}</h1></div></body>
+</html>
