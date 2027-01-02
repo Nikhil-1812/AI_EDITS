@@ -126,6 +126,29 @@ export async function deleteStyle(styleId: string): Promise<void> {
   });
 }
 
+export async function uploadStyleReferenceVideo(
+  styleId: string,
+  file: File
+): Promise<StyleItem> {
+  const form = new FormData();
+  form.append("file", file);
+  const res = await fetch(
+    `${API_BASE_URL}/api/styles/${encodeURIComponent(styleId)}/reference-video`,
+    { method: "POST", body: form }
+  );
+  if (!res.ok) {
+    let detail = `Upload failed (HTTP ${res.status})`;
+    try {
+      const err = (await res.json()) as { detail?: string };
+      if (typeof err.detail === "string") detail = err.detail;
+    } catch {
+      // ignore
+    }
+    throw new Error(detail);
+  }
+  return res.json() as Promise<StyleItem>;
+}
+
 export async function previewStylePrompt(
   styleId: string,
   subject: string

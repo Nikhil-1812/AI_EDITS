@@ -1,36 +1,67 @@
 "use client";
 
-import { Copy, SlidersHorizontal, Star } from "lucide-react";
+import { useState } from "react";
+import { Copy, Play, SlidersHorizontal, Star } from "lucide-react";
+import { previewMediaUrl } from "@/lib/api";
 import type { StyleItem } from "@/lib/types";
 import { StylePoster } from "./StylePoster";
 
 export function StyleCard({
   styleItem,
+  autoPlayAll = true,
   onInspect,
   onToggleFavorite,
   onRemix,
 }: {
   styleItem: StyleItem;
+  autoPlayAll?: boolean;
   onInspect: (style: StyleItem) => void;
   onToggleFavorite: (style: StyleItem) => void;
   onRemix: (style: StyleItem) => void;
 }) {
+  const [hovered, setHovered] = useState(false);
+  const showVideo =
+    Boolean(styleItem.has_reference_video && styleItem.reference_video_url) &&
+    (autoPlayAll || hovered);
+
   return (
     <article
       className="studio-card studio-card-hover group flex flex-col overflow-hidden rounded-2xl cursor-pointer"
       onClick={() => onInspect(styleItem)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
     >
-      {/* Visual Artwork Poster */}
-      <div className="relative overflow-hidden">
-        <StylePoster
-          name={styleItem.name}
-          category={styleItem.category}
-          palette={styleItem.palette}
-          textureHint={styleItem.texture_hint}
-          className="transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-        />
+      {/* Visual Artwork Poster / Looping MP4 Reference Clip */}
+      <div className="relative overflow-hidden bg-[#070709] aspect-[16/10]">
+        {showVideo && styleItem.reference_video_url ? (
+          <video
+            src={previewMediaUrl(styleItem.reference_video_url)}
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="metadata"
+            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+          />
+        ) : (
+          <StylePoster
+            name={styleItem.name}
+            category={styleItem.category}
+            palette={styleItem.palette}
+            textureHint={styleItem.texture_hint}
+            className="h-full w-full rounded-none transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+          />
+        )}
 
-        {/* Top-right favorite star button */}
+        {/* Top-right video indicator badge */}
+        {styleItem.has_reference_video && !autoPlayAll && !hovered && (
+          <span className="pointer-events-none absolute right-3 top-3 flex h-6 items-center gap-1 rounded-full border border-white/20 bg-black/60 px-2 font-mono-tech text-[9px] uppercase tracking-[0.12em] text-white backdrop-blur-md">
+            <Play className="h-2.5 w-2.5 fill-current text-[#00d4ff]" />
+            CLIP
+          </span>
+        )}
+
+        {/* Bottom-right favorite star button */}
         <button
           type="button"
           onClick={(e) => {
@@ -41,7 +72,7 @@ export function StyleCard({
           className={`absolute bottom-2.5 right-3 flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-md transition ${
             styleItem.is_favorite
               ? "border-[#ffbe0b]/60 bg-[#ffbe0b]/25 text-[#ffd166]"
-              : "border-white/20 bg-black/50 text-white/70 hover:bg-black/80 hover:text-white"
+              : "border-white/20 bg-black/55 text-white/75 hover:bg-black/85 hover:text-white"
           }`}
         >
           <Star
@@ -51,7 +82,7 @@ export function StyleCard({
         </button>
 
         {styleItem.is_custom && (
-          <span className="absolute left-3.5 bottom-8 rounded-full border border-[#00d4ff]/50 bg-[#00d4ff]/20 px-2 py-0.5 font-mono-tech text-[9px] font-semibold uppercase tracking-[0.14em] text-[#a5f3ff] backdrop-blur-md">
+          <span className="absolute left-3.5 top-3 rounded-full border border-[#00d4ff]/50 bg-[#00d4ff]/20 px-2 py-0.5 font-mono-tech text-[9px] font-semibold uppercase tracking-[0.14em] text-[#a5f3ff] backdrop-blur-md">
             Custom
           </span>
         )}
@@ -63,6 +94,9 @@ export function StyleCard({
           <h3 className="font-display text-lg font-semibold tracking-[-0.02em] text-[#f5f5f7] group-hover:text-[#00d4ff] transition-colors">
             {styleItem.name}
           </h3>
+          <span className="shrink-0 rounded-sm border border-white/[0.08] bg-white/[0.03] px-1.5 py-0.5 font-mono-tech text-[9px] uppercase tracking-[0.12em] text-[#8e8e98]">
+            {styleItem.category}
+          </span>
         </div>
 
         <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#8e8e98]">
@@ -92,7 +126,7 @@ export function StyleCard({
             className="inline-flex items-center gap-1.5 text-xs font-medium text-[#d4d4dc] transition hover:text-[#00d4ff]"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
-            Inspect Recipe
+            Refs &amp; Recipe
           </button>
 
           <button

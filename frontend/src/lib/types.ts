@@ -66,6 +66,12 @@ export type TextureHint =
   | "sketch"
   | "noir";
 
+export interface ReferenceLink {
+  platform: string;
+  label: string;
+  url: string;
+}
+
 export interface StyleItem {
   id: string;
   name: string;
@@ -78,6 +84,9 @@ export interface StyleItem {
   palette: string[];
   texture_hint: TextureHint | string;
   tags: string[];
+  has_reference_video?: boolean;
+  reference_video_url?: string | null;
+  reference_links?: ReferenceLink[];
   created_at: string;
   updated_at: string;
 }

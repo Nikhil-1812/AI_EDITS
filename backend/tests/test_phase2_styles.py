@@ -183,3 +183,23 @@ def test_builtin_styles_protected_and_remixable(client: TestClient) -> None:
     remix2 = client.post("/api/styles/anime/duplicate")
     assert remix2.status_code == 201
     assert remix2.json()["name"] == "Anime Remix 2"
+
+
+def test_style_reference_links_and_mp4_upload(client: TestClient) -> None:
+    anime = client.get("/api/styles/anime").json()
+    platforms = {r["platform"] for r in anime["reference_links"]}
+    assert {"youtube", "pinterest", "instagram", "tiktok", "artstation", "behance"}.issubset(platforms)
+
+    # Uploading a custom reference video clip attaches it immutably and enables streaming
+    upload = client.post(
+        "/api/styles/anime/reference-video",
+        files={"file": ("anime_ref.mp4", b"\x00\x00\x00\x18ftypmp42fake", "video/mp4")},
+    )
+    assert upload.status_code == 200
+    body = upload.json()
+    assert body["has_reference_video"] is True
+    assert body["reference_video_url"] == "/api/styles/anime/reference-video"
+
+    stream = client.get("/api/styles/anime/reference-video")
+    assert stream.status_code == 200
+    assert stream.headers["content-type"] == "video/mp4"

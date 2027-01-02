@@ -144,13 +144,14 @@ CORE_TABLES = ("styles", "projects", "assets", "style_previews", "scenes", "jobs
 
 
 def _migrate_styles_columns(conn: sqlite3.Connection) -> None:
-    """Safely add Phase 2 columns to existing Phase 1 SQLite databases."""
+    """Safely add Phase 2+ columns to existing SQLite databases."""
     rows = conn.execute("PRAGMA table_info(styles)").fetchall()
     existing = {row[1] for row in rows}
     migrations = (
         ("is_favorite", "INTEGER NOT NULL DEFAULT 0"),
         ("palette_json", "TEXT NOT NULL DEFAULT '[\"#00d4ff\",\"#ff5c1a\",\"#0f172a\"]'"),
         ("texture_hint", "TEXT NOT NULL DEFAULT 'clean'"),
+        ("reference_video_asset_id", "TEXT"),
     )
     for col_name, col_def in migrations:
         if col_name not in existing:

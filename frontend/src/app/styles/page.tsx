@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Plus, Search, Star, X } from "lucide-react";
+import { Film, Plus, Search, Star, X } from "lucide-react";
 import { StudioHeader } from "@/components/StudioHeader";
 import { StyleCard } from "@/components/styles/StyleCard";
 import { StyleDrawer } from "@/components/styles/StyleDrawer";
@@ -14,6 +14,7 @@ import {
   fetchStyles,
   toggleStyleFavorite,
   updateStyle,
+  uploadStyleReferenceVideo,
 } from "@/lib/api";
 import type {
   CategoryCount,
@@ -34,6 +35,7 @@ export default function StylesPage() {
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("all");
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>("all");
+  const [autoPlayClips, setAutoPlayClips] = useState(true);
 
   const [selectedStyle, setSelectedStyle] = useState<StyleItem | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -112,6 +114,13 @@ export default function StylesPage() {
     await deleteStyle(style.id);
     notify(`Deleted "${style.name}"`);
     setSelectedStyle(null);
+    await loadLibrary();
+  };
+
+  const handleUploadRefVideo = async (style: StyleItem, file: File) => {
+    const updated = await uploadStyleReferenceVideo(style.id, file);
+    notify(`Attached custom clip to "${updated.name}"!`);
+    setSelectedStyle(updated);
     await loadLibrary();
   };
 
@@ -204,8 +213,22 @@ export default function StylesPage() {
               )}
             </div>
 
-            {/* Source toggle pills */}
-            <div className="flex flex-wrap items-center gap-1 rounded-full border border-white/[0.08] bg-[#0e0e13] p-1">
+            {/* Motion clips toggle + Source toggle pills */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setAutoPlayClips((v) => !v)}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition ${
+                  autoPlayClips
+                    ? "border-[#00d4ff]/50 bg-[#00d4ff]/15 text-[#8aeaff]"
+                    : "border-white/10 bg-[#0e0e13] text-[#a6a6b2] hover:text-white"
+                }`}
+              >
+                <Film className="h-3.5 w-3.5" />
+                {autoPlayClips ? "Video Clips: ON" : "Video Clips: Hover"}
+              </button>
+
+              <div className="flex flex-wrap items-center gap-1 rounded-full border border-white/[0.08] bg-[#0e0e13] p-1">
               {(
                 [
                   { id: "all", label: "All" },
@@ -228,6 +251,7 @@ export default function StylesPage() {
                   {tab.label}
                 </button>
               ))}
+              </div>
             </div>
           </div>
 
@@ -317,6 +341,7 @@ export default function StylesPage() {
               <StyleCard
                 key={style.id}
                 styleItem={style}
+                autoPlayAll={autoPlayClips}
                 onInspect={(s) => setSelectedStyle(s)}
                 onToggleFavorite={(s) => void handleToggleFavorite(s)}
                 onRemix={(s) => void handleRemix(s)}
@@ -337,6 +362,7 @@ export default function StylesPage() {
           setModalOpen(true);
         }}
         onDelete={(s) => void handleDelete(s)}
+        onUploadRefVideo={handleUploadRefVideo}
       />
 
       {/* Create / Edit Modal */}

@@ -1,24 +1,41 @@
-# Deployment
+# Free-Tier Deployment Guide (Vercel + Render)
 
-The frontend and backend deploy as separate services from this repository.
+Your app splits cleanly into two **100% free** cloud services:
+- **Frontend (Next.js):** Vercel Hobby (Free) — already live at `https://ai-edits-ebon.vercel.app`
+- **Backend (FastAPI + FFmpeg + Edge TTS):** Render Free Web Service (Docker)
 
-## Vercel frontend
+## Important Free-Tier Limits (Honest Summary)
+1. **Sleep on idle:** Render Free puts the backend to sleep after ~15 minutes of inactivity. The first request after sleep takes ~30–60 seconds to wake up.
+2. **Temporary storage:** Render Free has **no persistent disk** — `/tmp/ai_studio_data` resets whenever Render restarts/redeploys. All 30 built-in styles and looping MP4 reference clips regenerate automatically on demand, so the app always works cleanly! (For permanent exports and large projects, keep using your local Windows studio.)
+3. **512 MB RAM:** `backend/Dockerfile` uses `requirements-render.txt` (skips heavy `faster-whisper` so it fits comfortably under 512 MB). On Render Free, use **Auto-Create from Script** for captions; real Whisper CPU transcription works in your local Windows app.
 
-1. Import the GitHub repository into Vercel.
-2. Set **Root Directory** to `frontend` and keep the Next.js framework preset.
-3. Set `NEXT_PUBLIC_API_URL` to the public HTTPS URL of the Render API, with no trailing slash (for example, `https://your-api.onrender.com`).
-4. Deploy the project.
+---
 
-`frontend/vercel.json` declares the Next.js framework. The API URL is a Vercel environment variable because it depends on the Render service URL. Set it for Production (and Preview if previews should use the API), then redeploy after changing it.
+## Step 1 — Deploy the Free Backend on Render (2 minutes)
 
-## Render backend
+1. Go to **https://dashboard.render.com** and sign in with GitHub.
+2. Click **New +** → **Blueprint**.
+3. Pick your repository: **`Nikhil-1812/AI_EDITS`**.
+4. Render reads `render.yaml` automatically (`plan: free`, `runtime: docker`, FFmpeg included).
+5. Click **Apply** and wait ~3–5 minutes for the Docker build to finish.
+6. Copy your new public Render URL (it looks like `https://ai-video-studio-api-xxxx.onrender.com`).
+7. Verify it works by opening: `https://<your-render-url>/api/health` (you should see `"status": "ok"`).
 
-Create a Blueprint from the repository using the root `render.yaml`. It creates a Python web service rooted at `backend`, installs FFmpeg, and mounts a persistent disk at `/var/data` for SQLite and generated media.
+*(Optional: in Render → **Environment**, add free `CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_API_TOKEN` or `GEMINI_API_KEY` for real cloud AI images/scripts.)*
 
-When Render asks for `CORS_ORIGINS`, enter the exact Vercel origin, such as `https://your-project.vercel.app`. Add any custom frontend domain as a comma-separated additional origin. Do not include paths or a trailing slash.
+---
 
-Add provider credentials in Render's environment settings if you want real cloud image, video, or script generation. With no keys, the configured providers use the project's mock or local fallback behavior.
+## Step 2 — Connect Your Live Vercel Frontend to Render (1 minute)
 
-## Readiness
+Right now `https://ai-edits-ebon.vercel.app` is live, **but** it still defaults to `http://localhost:8000` until you set this variable:
 
-The repository has deployment configuration for both services. It is **not production-ready until deployed and smoke-checked**: the frontend needs the actual Render URL, Render needs the actual Vercel origin, and provider credentials are optional for real cloud generation. The app currently uses SQLite and a single local media disk, so the Render Blueprint deliberately uses one paid instance with persistent storage; it is not configured for horizontal scaling. Verify health at `/api/health`, then exercise uploads, generation, playback, and MP4 export on the deployed URLs.
+1. Go to **https://vercel.com/dashboard** → open your **`ai-edits`** project.
+2. Open **Settings** → **Environment Variables**.
+3. Add a new variable:
+   - **Key:** `NEXT_PUBLIC_API_URL`
+   - **Value:** `https://<your-render-url>` *(no trailing slash!)*
+   - **Environment:** check **Production** (and Preview if you want).
+4. Click **Save**.
+5. Open **Deployments** → click the **⋯** menu on the latest deployment → **Redeploy**.
+
+Once redeployed, open **https://ai-edits-ebon.vercel.app** — the top-right status pill will turn green **`API LIVE`**!

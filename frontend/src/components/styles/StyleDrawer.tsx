@@ -5,14 +5,16 @@ import Link from "next/link";
 import {
   Check,
   Copy,
+  ExternalLink,
   Eye,
   Pencil,
   Sparkles,
   Star,
   Trash2,
+  Upload,
   X,
 } from "lucide-react";
-import { previewStylePrompt } from "@/lib/api";
+import { previewMediaUrl, previewStylePrompt } from "@/lib/api";
 import type { StyleItem } from "@/lib/types";
 import { StylePoster } from "./StylePoster";
 
@@ -29,6 +31,7 @@ export function StyleDrawer({
   onRemix,
   onEdit,
   onDelete,
+  onUploadRefVideo,
 }: {
   styleItem: StyleItem | null;
   onClose: () => void;
@@ -36,10 +39,12 @@ export function StyleDrawer({
   onRemix: (style: StyleItem) => void;
   onEdit: (style: StyleItem) => void;
   onDelete: (style: StyleItem) => void;
+  onUploadRefVideo?: (style: StyleItem, file: File) => Promise<void>;
 }) {
   const [subject, setSubject] = useState(SAMPLE_SUBJECTS[0]);
   const [renderedPrompt, setRenderedPrompt] = useState("");
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [uploadingRef, setUploadingRef] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   useEffect(() => {
@@ -113,14 +118,76 @@ export function StyleDrawer({
         </div>
 
         <div className="flex-1 space-y-6 p-6">
-          {/* Poster */}
-          <StylePoster
-            name={styleItem.name}
-            category={styleItem.category}
-            palette={styleItem.palette}
-            textureHint={styleItem.texture_hint}
-            className="rounded-2xl border border-white/[0.08]"
-          />
+          {/* Reference Video Clip Player (or fallback Poster) */}
+          <div className="space-y-2.5">
+            {styleItem.has_reference_video && styleItem.reference_video_url ? (
+              <div className="overflow-hidden rounded-2xl border border-white/[0.1] bg-[#070709]">
+                <video
+                  src={previewMediaUrl(styleItem.reference_video_url)}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  controls
+                  className="aspect-[16/10] w-full object-cover"
+                />
+              </div>
+            ) : (
+              <StylePoster
+                name={styleItem.name}
+                category={styleItem.category}
+                palette={styleItem.palette}
+                textureHint={styleItem.texture_hint}
+                className="rounded-2xl border border-white/[0.08]"
+              />
+            )}
+
+            {onUploadRefVideo && (
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 text-[11px] font-medium text-[#d4d4dc] transition hover:border-[#00d4ff]/50 hover:text-white">
+                <Upload className="h-3.5 w-3.5 text-[#00d4ff]" />
+                {uploadingRef ? "Uploading clip..." : "Replace with your own .MP4 reference clip"}
+                <input
+                  type="file"
+                  accept=".mp4,.webm,.mov"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    setUploadingRef(true);
+                    try {
+                      await onUploadRefVideo(styleItem, file);
+                    } finally {
+                      setUploadingRef(false);
+                      e.target.value = "";
+                    }
+                  }}
+                />
+              </label>
+            )}
+          </div>
+
+          {/* Social Media Reference Sources */}
+          {styleItem.reference_links && styleItem.reference_links.length > 0 && (
+            <div>
+              <p className="mb-2.5 font-mono-tech text-[10px] uppercase tracking-[0.2em] text-[#8e8e98]">
+                Live Social &amp; Creative References
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                {styleItem.reference_links.map((ref) => (
+                  <a
+                    key={ref.platform}
+                    href={ref.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-[#121218] px-3 py-2.5 text-xs font-medium text-[#e4e4ec] transition hover:border-[#00d4ff]/50 hover:bg-[#00d4ff]/10 hover:text-white"
+                  >
+                    <span className="truncate">{ref.label}</span>
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#00d4ff]" />
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Title & actions */}
           <div className="flex flex-wrap items-start justify-between gap-4">

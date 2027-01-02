@@ -1,22 +1,25 @@
 services:
   - type: web
     name: ai-video-studio-api
-    runtime: python
+    runtime: docker
     rootDir: backend
-    plan: starter
-    buildCommand: apt-get update && apt-get install -y ffmpeg && pip install -r requirements.txt
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
     healthCheckPath: /api/health
-    disk:
-      name: ai-video-studio-data
-      mountPath: /var/data
-      sizeGB: 10
     envVars:
-      - key: PYTHON_VERSION
-        value: 3.12.8
       - key: APP_ENV
         value: production
       - key: STORAGE_DIR
-        value: /var/data
+        value: /tmp/ai_studio_data
       - key: CORS_ORIGINS
+        value: https://ai-edits-ebon.vercel.app
+      # Optional free cloud provider keys (add in Render Dashboard -> Environment):
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_API_TOKEN
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: POLLINATIONS_API_KEY
         sync: false

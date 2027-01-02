@@ -9,6 +9,7 @@ import uuid
 from pathlib import Path
 from typing import Literal, Optional
 
+from app.core.config import Settings
 from app.core.database import get_connection
 from app.models.style import (
     CategoryCount,
@@ -17,6 +18,7 @@ from app.models.style import (
     StyleOut,
     StyleUpdate,
 )
+from app.services import style_reference_service
 
 DEFAULT_STYLES_FILE = Path(__file__).resolve().parents[1] / "data" / "default_styles.json"
 _SLUG_RE = re.compile(r"[^a-z0-9]+")
@@ -39,7 +41,7 @@ def _slugify(value: str) -> str:
     return slug[:40] or "style"
 
 
-def _row_to_style(row: sqlite3.Row) -> StyleOut:
+def _row_to_style(row: sqlite3.Row, settings: Optional[Settings] = None) -> StyleOut:
     try:
         palette = json.loads(row["palette_json"])
     except Exception:
@@ -48,9 +50,17 @@ def _row_to_style(row: sqlite3.Row) -> StyleOut:
         tags = json.loads(row["tags_json"])
     except Exception:
         tags = []
+
+    style_id = str(row["id"])
+    style_name = str(row["name"])
+    custom_vid_id = row["reference_video_asset_id"] if "reference_video_asset_id" in row.keys() else None
+    has_video = bool(custom_vid_id)
+    if not has_video and settings is not None:
+        has_video = style_reference_service.generated_clip_path(settings, style_id).is_file()
+
     return StyleOut(
-        id=row["id"],
-        name=row["name"],
+        id=style_id,
+        name=style_name,
         description=row["description"],
         prompt_template=row["prompt_template"],
         negative_prompt=row["negative_prompt"],
@@ -60,6 +70,9 @@ def _row_to_style(row: sqlite3.Row) -> StyleOut:
         palette=palette,
         texture_hint=row["texture_hint"] or "clean",
         tags=tags,
+        has_reference_video=has_video,
+        reference_video_url=f"/api/styles/{style_id}/reference-video" if has_video else None,
+        reference_links=style_reference_service.build_social_reference_links(style_name, tags),
         created_at=row["created_at"],
         updated_at=row["updated_at"],
     )
@@ -119,6 +132,7 @@ def list_styles(
     category: str = "",
     source: Literal["all", "builtin", "custom"] = "all",
     favorites_only: bool = False,
+    settings: Optional[Settings] = None,
 ) -> StyleListResponse:
     clauses: list[str] = []
     params: list[object] = []
@@ -162,7 +176,7 @@ def list_styles(
             """
         ).fetchone()
 
-    styles = [_row_to_style(row) for row in rows]
+    styles = [_row_to_style(row, settings) for row in rows]
     return StyleListResponse(
         total=int(counts["total"] or 0),
         builtin_count=int(counts["builtin_count"] or 0),
@@ -185,12 +199,32 @@ def list_categories(db_path: Path) -> list[CategoryCount]:
     return [CategoryCount(name=row["name"], count=int(row["count"])) for row in rows]
 
 
-def get_style(db_path: Path, style_id: str) -> StyleOut:
+def get_style(db_path: Path, style_id: str, settings: Optional[Settings] = None) -> StyleOut:
     with get_connection(db_path) as conn:
         row = conn.execute("SELECT * FROM styles WHERE id = ?", (style_id,)).fetchone()
     if not row:
         raise StyleNotFoundError(f"Style '{style_id}' not found.")
-    return _row_to_style(row)
+    return _row_to_style(row, settings)
+
+
+def attach_reference_video_asset(db_path: Path, style_id: str, asset_id: str) -> None:
+    """Attach a user-uploaded custom MP4/WebM reference clip to any style."""
+    get_style(db_path, style_id)
+    with get_connection(db_path) as conn:
+        conn.execute(
+            "UPDATE styles SET reference_video_asset_id = ?, updated_at = datetime('now') WHERE id = ?",
+            (asset_id, style_id),
+        )
+        conn.commit()
+
+
+def get_reference_video_asset_id(db_path: Path, style_id: str) -> Optional[str]:
+    with get_connection(db_path) as conn:
+        row = conn.execute(
+            "SELECT reference_video_asset_id FROM styles WHERE id = ?",
+            (style_id,),
+        ).fetchone()
+    return str(row["reference_video_asset_id"]) if row and row["reference_video_asset_id"] else None
 
 
 def create_custom_style(db_path: Path, payload: StyleCreate) -> StyleOut:

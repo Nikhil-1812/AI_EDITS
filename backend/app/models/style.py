@@ -50,6 +50,12 @@ def _validate_tags(values: list[str]) -> list[str]:
     return cleaned[:10]
 
 
+class ReferenceLink(BaseModel):
+    platform: str
+    label: str
+    url: str
+
+
 class StyleOut(BaseModel):
     id: str
     name: str
@@ -62,6 +68,9 @@ class StyleOut(BaseModel):
     palette: list[str]
     texture_hint: str
     tags: list[str]
+    has_reference_video: bool = False
+    reference_video_url: Optional[str] = None
+    reference_links: list[ReferenceLink] = Field(default_factory=list)
     created_at: str
     updated_at: str
 
